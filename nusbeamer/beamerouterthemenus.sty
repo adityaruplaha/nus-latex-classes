@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{beamerouterthemenus}[2026/09/28 v1.0 Outer theme for beamerthemenus]
+\ProvidesPackage{beamerouterthemenus}[2026/12/03 v1.0 Outer theme for beamerthemenus]
 %%
 %% Copyright (c) 2026, Adityarup Laha. BSD 3-Clause; see LICENSE.
 %%
@@ -8,6 +8,9 @@
 %%
 
 \mode<presentation>
+
+% A scratch box for the checks on the frame title and the footline below.
+\newsavebox{\nusb@fieldbox}
 
 %----------------------------------------
 %   TITLE PAGE
@@ -167,6 +170,18 @@
 %----------------------------------------
 % The bar has the same ground as the title and section pages, so the logo needs
 % no special handling here; see \uniimg in beamerthemenus.sty.
+% The title is set on one line, so one too long for the bar pushes the logo off
+% the slide; such frames are listed in a warning at the end of the run.
+\newcommand*{\nusb@longtitles}{}
+\newcommand*{\nusb@lastlongtitle}{0}
+\newcommand*{\nusb@checkframetitle}{%
+  \sbox{\nusb@fieldbox}{\insertframetitle\hspace{1em}\includegraphics[height=1.2em]{\uniimg}}%
+  \ifdim\wd\nusb@fieldbox>\dimexpr\paperwidth-2\nusb@ftitlemargin\relax
+    \ifnum\insertframenumber=\nusb@lastlongtitle\relax\else
+      \xdef\nusb@lastlongtitle{\insertframenumber}%
+      \xdef\nusb@longtitles{\ifx\nusb@longtitles\@empty\else\nusb@longtitles, \fi\insertframenumber}%
+    \fi
+  \fi}
 \setbeamertemplate{frametitle}{%
   \nointerlineskip
   \begin{beamercolorbox}[wd=\paperwidth,ht=\nusb@ftitleheight]{frametitle}%
@@ -174,7 +189,7 @@
       \vfill
       \hbox to \paperwidth{%
         \hspace{\nusb@ftitlemargin}%
-        \usebeamerfont{frametitle}\insertframetitle
+        \usebeamerfont{frametitle}\nusb@checkframetitle\insertframetitle
         \hfill
         \includegraphics[height=1.2em]{\uniimg}
         \hspace{\nusb@ftitlemargin}%
@@ -191,20 +206,52 @@
 % side, the frame count on the other, the institution between them. Every field
 % here is a short form, because the line has one line's worth of room and a full
 % department or course name will run into its neighbour.
+%
+% Each of the three parts must fit its own box, or it runs into its neighbour;
+% the largest overshoot of each is warned of at the end of the run.
+\newcommand*{\nusb@footleft}{\hspace*{\nusb@footermargin}\insertshortauthor}
+\newcommand*{\nusb@footmiddle}{\shortuniname{} --- \shortdeptname{} | \shortcoursename}
+\newcommand*{\nusb@footright}{\reporttype{} :: \insertframenumber{} / \inserttotalframenumber\hspace*{\nusb@footermargin}}
+\newlength{\nusb@over@footleft}
+\newlength{\nusb@over@footmiddle}
+\newlength{\nusb@over@footright}
+% \nusb@measure{<name>}{<content>}{<room>} keeps the largest overshoot.
+\newcommand{\nusb@measure}[3]{%
+  \sbox{\nusb@fieldbox}{#2}%
+  \ifdim\dimexpr\wd\nusb@fieldbox-(#3)\relax>\csname nusb@over@#1\endcsname
+    \global\csname nusb@over@#1\endcsname=\dimexpr\wd\nusb@fieldbox-(#3)\relax
+  \fi}
 \setbeamertemplate{footline}{%
   \leavevmode
   \hbox{%
     \begin{beamercolorbox}[wd=.26\paperwidth,ht=2.25ex,dp=\nusb@footermargin,left]{lfooter}%
-      \hspace*{\nusb@footermargin}\insertshortauthor%
+      \nusb@measure{footleft}{\nusb@footleft}{.26\paperwidth}%
+      \nusb@footleft%
     \end{beamercolorbox}%
     \begin{beamercolorbox}[wd=.48\paperwidth,ht=2.25ex,dp=\nusb@footermargin,center]{mfooter}%
-      \shortuniname{} --- \shortdeptname{} | \shortcoursename%
+      \nusb@measure{footmiddle}{\nusb@footmiddle}{.48\paperwidth}%
+      \nusb@footmiddle%
     \end{beamercolorbox}%
     \begin{beamercolorbox}[wd=.26\paperwidth,ht=2.25ex,dp=\nusb@footermargin,right]{rfooter}%
-      \reporttype{} :: \insertframenumber{} / \inserttotalframenumber\hspace*{\nusb@footermargin}%
+      \nusb@measure{footright}{\nusb@footright}{.26\paperwidth}%
+      \nusb@footright%
     \end{beamercolorbox}%
   }%
 }
+
+\AtEndDocument{%
+  \ifdim\nusb@over@footleft>\z@
+    \PackageWarningNoLine{beamerouterthemenus}{The authors in the footline (the\MessageBreak optional argument of \protect\author)\MessageBreak are \the\nusb@over@footleft\space too long for their place}%
+  \fi
+  \ifdim\nusb@over@footmiddle>\z@
+    \PackageWarningNoLine{beamerouterthemenus}{The middle of the footline\MessageBreak (\protect\setuniname, or the optional argument\MessageBreak of \protect\setdeptname\space or \protect\setcoursename)\MessageBreak is \the\nusb@over@footmiddle\space too long for its place}%
+  \fi
+  \ifdim\nusb@over@footright>\z@
+    \PackageWarningNoLine{beamerouterthemenus}{The report type in the footline\MessageBreak (\protect\setreporttype)\MessageBreak is \the\nusb@over@footright\space too long for its place}%
+  \fi
+  \ifx\nusb@longtitles\@empty\else
+    \PackageWarningNoLine{beamerouterthemenus}{Frame titles too long for the title bar\MessageBreak push the logo off the slide, on these\MessageBreak frames: \nusb@longtitles}%
+  \fi}
 
 %----------------------------------------
 %   FRAME TITLE CONTINUATION

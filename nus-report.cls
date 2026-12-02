@@ -1,4 +1,4 @@
-\ProvidesClass{nus-report}[2026/09/10 v1.0 University report format, NUS defaults]
+\ProvidesClass{nus-report}[2026/12/03 v1.0 University report format, NUS defaults]
 %%
 %% Copyright (c) 2026, Adityarup Laha
 %% All rights reserved.
@@ -206,6 +206,59 @@
 \newcommand{\nusr@fitlogo}[1]{%
   \raisebox{0pt}[\height][\dimexpr 2\ht\@arstrutbox+2\dp\@arstrutbox-\height\relax]{#1}}
 
+% ---------- Checks on the running header and footer ----------
+% A field too long for its place in the running header or footer runs into its
+% neighbour or off the page, and LaTeX says only that some box is overfull. Each
+% place is measured on every page against the room it has, and at the end of
+% the run a warning names each place that overflowed, with its largest
+% overshoot and the command that sets it.
+\newsavebox{\nusr@fieldbox}
+\newcommand*{\nusr@checks}{}
+% \nusr@newcheck{<name>}{<the place, and what sets it>}
+\newcommand*{\nusr@newcheck}[2]{%
+  \expandafter\newlength\csname nusr@over@#1\endcsname
+  \g@addto@macro\nusr@checks{\nusr@warncheck{#1}{#2}}}
+\newcommand*{\nusr@warncheck}[2]{%
+  \ifdim\csname nusr@over@#1\endcsname>\z@
+    \ClassWarningNoLine{nus-report}{#2\MessageBreak is \the\csname nusr@over@#1\endcsname\space too long for its place}%
+  \fi}
+% \nusr@measure{<name>}{<content>}{<room>} keeps the largest overshoot.
+\newcommand{\nusr@measure}[3]{%
+  \sbox{\nusr@fieldbox}{#2}%
+  \ifdim\dimexpr\wd\nusr@fieldbox-(#3)\relax>\csname nusr@over@#1\endcsname
+    \global\csname nusr@over@#1\endcsname=\dimexpr\wd\nusr@fieldbox-(#3)\relax
+  \fi}
+\AtEndDocument{\clearpage\nusr@checks}
+
+% The pieces of the running header and footer, shared by the page style and the
+% checks. The header's left box is 0.4\textwidth wide, with the report type on
+% one line and the short title on the next; the right block must fit beside it.
+\newcommand*{\nusr@headtype}{\textbf{\reporttype} ---}
+\newcommand*{\nusr@headright}{%
+  {\renewcommand{\arraystretch}{1}%
+  \begin{tabular}{rr}
+    \textbf{\uniname} & {\nusr@nostrut\multirow{2}{*}{\nusr@fitlogo{\includegraphics[height=2.2em]{\uniimg}}}} \\
+    {\shortdeptname} | {\shortcoursename} &
+  \end{tabular}}}
+\newcommand*{\nusr@footpage}{\scriptsize {\thepage}}
+\newcommand*{\nusr@footdate}{\scriptsize {\mydate\@date}}
+\newcommand*{\nusr@footauthor}{\scriptsize {\renewcommand{\and}{\unskip, }\@shortauthor}}
+\nusr@newcheck{headleft}{The report type or the short title\MessageBreak in the running header (\protect\setreporttype,\MessageBreak or the optional argument of \protect\title)}
+\nusr@newcheck{headright}{The university, department or course\MessageBreak in the running header (\protect\setuniname,\MessageBreak or the optional argument of \protect\setdeptname\MessageBreak or \protect\setcoursename)}
+\nusr@newcheck{footdate}{The date in the footer (\protect\date)}
+\nusr@newcheck{footauthor}{The authors in the footer\MessageBreak (the optional argument of \protect\author)}
+% The right block needs 1em clear of the left box. The date and the authors
+% flank the page number, which is centred, and each needs 1em clear of it.
+\newcommand*{\nusr@checkhead}{%
+  \nusr@measure{headleft}{\nusr@headtype}{0.4\textwidth}%
+  \nusr@measure{headleft}{\@shorttitle}{0.4\textwidth}%
+  \nusr@measure{headright}{\nusr@headright}{\headwidth-0.4\textwidth-1em}}
+\newcommand*{\nusr@checkfoot}{%
+  \sbox{\nusr@fieldbox}{\nusr@footpage}%
+  \edef\nusr@footroom{\the\dimexpr(\headwidth-\wd\nusr@fieldbox)/2-1em\relax}%
+  \nusr@measure{footdate}{\nusr@footdate}{\nusr@footroom}%
+  \nusr@measure{footauthor}{\nusr@footauthor}{\nusr@footroom}}
+
 \pagestyle{fancy}
 % Titles and authors are taken from \@title and \@author, not from titling's
 % \thetitle and \theauthor. titlesec, loaded above, claims \thetitle for its own
@@ -214,23 +267,19 @@
 % section number in the running header instead of the report title.
 \fancyhead{}
 \fancyhead[L]{
-  \parbox{0.4\textwidth}{\textbf{\reporttype} ---\\ \@shorttitle}
+  \nusr@checkhead\nusr@checkfoot
+  \parbox{0.4\textwidth}{\nusr@headtype\\ \@shorttitle}
   \vspace{0.6em}
 }
 \fancyhead[R]{
-  \newcommand{\arraystretchtemp}{\arraystretch}\renewcommand{\arraystretch}{1}
-  \begin{tabular}{rr}
-    \textbf{\uniname} & {\nusr@nostrut\multirow{2}{*}{\nusr@fitlogo{\includegraphics[height=2.2em]{\uniimg}}}} \\
-    {\shortdeptname} | {\shortcoursename} &
-  \end{tabular}
-  \renewcommand{\arraystretch}{\arraystretchtemp}
+  \nusr@headright
   \vspace{0.4em}
 }
 
 \fancyfoot{}
-\fancyfoot[L]{\scriptsize {\mydate\@date}}
-\fancyfoot[C]{\scriptsize {\thepage}}
-\fancyfoot[R]{\scriptsize {\renewcommand{\and}{\unskip, }\@shortauthor}}
+\fancyfoot[L]{\nusr@footdate}
+\fancyfoot[C]{\nusr@footpage}
+\fancyfoot[R]{\nusr@footauthor}
 
 % The cover is labelled "Cover" rather than numbered, as in many books: PDF
 % viewers show that label, and its page anchor (page.Cover) cannot clash with

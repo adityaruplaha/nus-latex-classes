@@ -22,6 +22,8 @@ The two report classes are independent — load one or the other, never both, an
 \title[Short Title]{The Full Title of the Report}
 \author[Team 1]{Ada LOVELACE \and Alan TURING}
 \setdeptname[DSDS]{Department of Statistics and Data Science}
+% nus-report-short sets the full course, department and university on one line
+% beside the logo, which a spelt-out department overflows: \setdeptname{DSDS}
 \setcoursename[ST0000]{ST0000 Introduction to Everything}
 \setreporttype{Interim Report}
 \setadvisor{Dr.\ Someone}
@@ -49,6 +51,8 @@ Every field that appears in the running header or footer accepts an optional sho
 | `\setcoursename[<short>]{<full>}` | Cover page / title block | Running header, right |
 
 Omitting the optional argument makes the short form fall back to the full one, so documents written before short forms existed need no changes.
+
+A value too long for its place still runs into its neighbour, and LaTeX reports that only as an overfull box. So the classes measure each place in the running header and footer on every page, and in `nus-report-short` the author, advisor and course lines beside the logo on the first page; when one does not fit, a warning at the end of the run names the place, the command that sets it, and how much too long it is.
 
 Separate multiple authors with `\and`, as in standard LaTeX. It renders as a line break where each author gets their own line, and as a comma where the list has to fit on one line.
 
@@ -134,6 +138,8 @@ The alternative, if a document would rather not carry the block, is to symlink t
 
 `\setuniname` is the one metadata command that takes a short form here and not in the report classes: the deck's footer gives the university, department and course one line between them, and at 4:3 a spelt-out university name wraps it onto two. The report classes' running header gives the university a line of its own, so the question does not arise there.
 
+The theme checks its footline the same way: the authors, the middle and the frame count must each fit their own part of it, and a warning at the end of the run names any that does not. A frame title is set on one line beside the logo, so one too long for the bar pushes the logo off the slide; the same warning lists the frames where that happens.
+
 `\sectiondescription{<text>}` is the theme's only addition to the metadata interface. It sets one line of context on the next section page and is consumed there, so it applies to a single section.
 
 ### Colours
@@ -165,7 +171,7 @@ Neither Computer Modern Sans nor Latin Modern Sans has a small-caps shape, so `\
 
 ## The cheatsheet class
 
-`nus-cheatsheet.cls` sets a crib sheet on A4 in several columns at a small, fixed font size, with a running header bar on every page (title, optional subtitle, author, date, and page x of y), numbered section bars (the number in an orange badge, the title in small caps; a title too long for one line makes the bar two lines deep rather than being clipped) and a framed box per result. It needs `tcolorbox`. The header takes the standard `\title`, `\author` and `\date`, plus `\subtitle`; `\maketitle` is not needed.
+`nus-cheatsheet.cls` sets a crib sheet on A4 in several columns at a small, fixed font size, with a running header bar on every page (title, optional subtitle, author, date, and page x of y), numbered section bars (the number in an orange badge, the title in small caps; a title too long for one line makes the bar two lines deep rather than being clipped) and a framed box per result. It needs `tcolorbox`. The header takes the standard `\title`, `\author` and `\date`, plus `\subtitle`; `\maketitle` is not needed. The header has to fit on one line, with the title and subtitle on the left and the author, date and page number on the right; when it does not, the class warns at the end of the run and says by how much it is too long.
 
 ```latex
 \documentclass[cols=3, size=7.2, pages=2]{nus-cheatsheet}
@@ -195,7 +201,7 @@ Neither Computer Modern Sans nor Latin Modern Sans has a small-caps shape, so `\
 | `norules` | off | No rules between columns. |
 | `breakboxes` | off | Let entry boxes split across columns and pages. By default a box always moves whole to the next column. |
 
-Each result goes in an `entry` box, whose title is run in at the start of its text; an empty title gives an untitled box, and by default a box never splits across a column or page. Columns are flush: each is stretched to full height, with its spare space shared evenly between the boxes. `\sub{...}` is a run-in heading for a second result inside the same box, and `\kw`, `\cex`, `\pf` and `\warn` mark a keyword, a counterexample (a tag on a light scarlet ground), a proof idea (on light yellow), and a caution. Body text is ragged-right and serif; sans serif is used only in the header and the section bars. The usual workflow is to write the content first and then raise `size` until the sheet just fits the budget; if the size that fits is too small to read, cut content rather than spacing. Text is set in `newtxtext` and `newtxmath`, with TeX Gyre Heros as the sans face; `sensible-math.sty` is loaded when it is on the TeX path, and `amsmath`, `amssymb`, and `amsthm` otherwise. The accent colours are the NUS blue and orange, named `csaccent` and `cssub`; redefine them with `\definecolor` after `\documentclass` to change them.
+Each result goes in an `entry` box, whose title is run in at the start of its text; an empty title gives an untitled box, and by default a box never splits across a column or page. A box taller than a column therefore fits in none and runs off the foot of the page, so the class lists every such box, by title and line number, in a warning at the end of the run. Columns are flush: each is stretched to full height, with its spare space shared evenly between the boxes. `\sub{...}` is a run-in heading for a second result inside the same box, and `\kw`, `\cex`, `\pf` and `\warn` mark a keyword, a counterexample (a tag on a light scarlet ground), a proof idea (on light yellow), and a caution. Body text is ragged-right and serif; sans serif is used only in the header and the section bars. The usual workflow is to write the content first and then raise `size` until the sheet just fits the budget; if the size that fits is too small to read, cut content rather than spacing. Text is set in `newtxtext` and `newtxmath`, with TeX Gyre Heros as the sans face; `sensible-math.sty` is loaded when it is on the TeX path, and `amsmath`, `amssymb`, and `amsthm` otherwise. The accent colours are the NUS blue and orange, named `csaccent` and `cssub`; redefine them with `\definecolor` after `\documentclass` to change them.
 
 ## Using these elsewhere
 
